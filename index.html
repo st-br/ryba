@@ -292,6 +292,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;ba
 .how-grid{gap:40px}
 @media(max-width:1023px){.title-box{min-height:calc(100svh - 64px - 120px - 64px)}}
 @media(min-width:1024px){.photo.reveal{opacity:1;transform:none}}
+.dish{align-items:start}.dish .pr{display:grid;grid-template-columns:auto auto;gap:8px 16px;align-items:baseline;justify-items:end}.dish .pr small{margin:0;white-space:nowrap}.dish .pr span:only-child{grid-column:2}.dish .pr span{font:400 20px/1.3 var(--display);color:var(--ink)}.dish b{display:block}
 </style>
 </head>
 <body>
@@ -410,12 +411,12 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;ba
       <p>Шесть блюд, с которых удобно знакомиться с нашей кухней: от лёгкой рыбы на пару до карамельных яблок на десерт.</p>
     </div>
     <div>
-      <div class="dish reveal"><div><b>Чир на пару</b><span class="han">湘蒸大白鱼</span></div><div class="pr">2800 ₽<small>800 г · 1600 г — 4800 ₽</small></div></div>
-      <div class="dish reveal"><div><b>Пекинская утка</b><span class="han">北京烤鸭</span></div><div class="pr">3800 ₽</div></div>
-      <div class="dish reveal"><div><b>Мясо «по-гунбао»</b><span class="han">宫爆鸡丁</span></div><div class="pr">690 ₽<small>500 г</small></div></div>
-      <div class="dish reveal"><div><b>Кальмар на противне</b><span class="han">铁板鱿鱼</span></div><div class="pr">750 ₽<small>500 г</small></div></div>
-      <div class="dish reveal"><div><b>Курица / свинина в кисло-сладком соусе</b><span class="han">锅包肉</span></div><div class="pr">750 ₽<small>500 г</small></div></div>
-      <div class="dish reveal"><div><b>Яблоки в карамели</b><span class="han">拔丝苹果</span></div><div class="pr">690 ₽<small>500 г</small></div></div>
+      <div class="dish reveal"><div><b>Чир на пару</b><span class="han">湘蒸大白鱼</span></div><div class="pr"><small>800 г</small><span>2800 ₽</span><small>1600 г</small><span>4800 ₽</span></div></div>
+      <div class="dish reveal"><div><b>Пекинская утка</b><span class="han">北京烤鸭</span></div><div class="pr"><span>3800 ₽</span></div></div>
+      <div class="dish reveal"><div><b>Мясо «по-гунбао»</b><span class="han">宫爆鸡丁</span></div><div class="pr"><small>500 г</small><span>690 ₽</span></div></div>
+      <div class="dish reveal"><div><b>Кальмар на противне</b><span class="han">铁板鱿鱼</span></div><div class="pr"><small>500 г</small><span>750 ₽</span></div></div>
+      <div class="dish reveal"><div><b>Курица / свинина в кисло-сладком соусе</b><span class="han">锅包肉</span></div><div class="pr"><small>500 г</small><span>750 ₽</span></div></div>
+      <div class="dish reveal"><div><b>Яблоки в карамели</b><span class="han">拔丝苹果</span></div><div class="pr"><small>500 г</small><span>690 ₽</span></div></div>
     </div>
   </div>
 </section>
