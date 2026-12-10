@@ -145,6 +145,10 @@ textarea.in{height:auto;min-height:80px;padding:12px 16px;resize:vertical}
   </section>
 
   <section id="app" hidden>
+    <div class="fld" style="margin-bottom:24px;max-width:640px"><span>Поиск брони</span>
+      <div style="position:relative"><input class="in" id="q" type="search" placeholder="Код брони, имя или телефон" autocomplete="off" maxlength="40" style="width:100%"></div>
+      <div id="sres" style="display:grid;gap:8px" hidden></div>
+    </div>
     <div class="row" style="align-items:center;gap:16px;justify-content:space-between">
       <div class="row" style="align-items:center">
         <button class="btn sm" id="prev" type="button" aria-label="Предыдущий день">←</button>
@@ -581,6 +585,7 @@ function liveApi() {
     hasToken: () => !!token,
     logout: () => { token = ''; sessionStorage.removeItem('ryba_token'); },
     list: (date) => req(`/api/admin/bookings?date=${encodeURIComponent(date)}`, { auth: true }).then((d) => d.bookings),
+    search: (q) => req(`/api/admin/search?q=${encodeURIComponent(q)}`, { auth: true }).then((d) => d.bookings),
     create: (p) => req('/api/admin/bookings', { method: 'POST', body: p, auth: true }).then((d) => d.booking),
     update: (id, p) => req(`/api/admin/bookings/${id}`, { method: 'PATCH', body: p, auth: true }).then((d) => d.booking),
     cancel: (id) => req(`/api/admin/bookings/${id}`, { method: 'DELETE', auth: true }),
@@ -634,6 +639,7 @@ function demoApi() {
     hasToken: () => auth,
     logout: () => { auth = false; sessionStorage.removeItem('ryba_demo_auth'); },
     list: (date) => ok(active().filter((b) => b.date === date).sort((a, b) => a.from - b.from)),
+    search: (q) => { const s = q.trim().toLowerCase(), d = s.replace(/\D/g, ''), dv = d.length >= 3 ? [d, ...(d[0] === '8' ? [`7${d.slice(1)}`] : [])] : [], from = addDays(nowIn(L.timezone).date, -30); return ok(s.length < 2 ? [] : active().filter((b) => b.date >= from && (b.code.toLowerCase().includes(s) || b.name.toLowerCase().includes(s) || dv.some((v) => b.phone.replace(/\D/g, '').includes(v)))).sort((a, b) => (a.date + hm(a.from)).localeCompare(b.date + hm(b.from))).slice(0, 30)); },
     create: (p) => bad(() => { const b = check(p, true); const rec = { ...b, id: Date.now(), code: `D${Math.floor(Math.random() * 9000 + 1000)}`, source: 'phone', status: 'confirmed', created_at: new Date().toISOString() }; save([...all(), rec]); return rec; }),
     update: (id, p) => bad(() => { const cur = all().find((b) => b.id === id); const m = { table_id: p.table_id ?? cur.table_id, date: p.date ?? cur.date, time: p.time ?? hm(cur.from), duration: p.duration ?? cur.to - cur.from, guests: p.guests ?? cur.guests, name: p.name ?? cur.name, phone: p.phone ?? cur.phone, comment: p.comment ?? cur.comment }; const b = check(m, true, id); const rec = { ...cur, ...b }; save(all().map((x) => (x.id === id ? rec : x))); return rec; }),
     cancel: (id) => bad(() => { save(all().map((b) => (b.id === id ? { ...b, status: 'cancelled' } : b))); return { ok: true }; }),
@@ -766,7 +772,7 @@ function timeline(el, L, busy, mine) {
       b.onclick = () => { S.at = m; paint(); }; sl.appendChild(b);
     });
     const onPill = sl.querySelector('.on'); if (onPill && sl.scrollWidth > sl.clientWidth) sl.scrollLeft = onPill.offsetLeft - sl.clientWidth / 2;
-    plan.set((t) => { const b = at(t); return b ? { st: 'busy', src: b.source, name: (() => { const k = t.shape === 'round' && t.r < 40 ? 8 : 12; return b.name.length > k ? `${b.name.slice(0, k - 1)}…` : b.name; })(), tip: `${b.name}, ${hm(b.from)}–${hm(b.to)}` } : { st: 'free' }; });
+    plan.set((t) => { const b = at(t); const ring = S.ring === t.id; return b ? { ring, ...( { st: 'busy', src: b.source, name: (() => { const k = t.shape === 'round' && t.r < 40 ? 8 : 12; return b.name.length > k ? `${b.name.slice(0, k - 1)}…` : b.name; })(), tip: `${b.name}, ${hm(b.from)}–${hm(b.to)}` }) } : { st: 'free', ring }; });
     $id('cnt').textContent = S.list.length ? `· ${S.list.length}` : '';
     const box = $id('list'); box.innerHTML = '';
     if (!S.list.length) box.innerHTML = '<p class="note">На этот день броней нет.</p>';
@@ -778,6 +784,29 @@ function timeline(el, L, busy, mine) {
       box.appendChild(d);
     });
   }
+
+  /* поиск */
+  const q = $id('q'), sres = $id('sres');
+  let qt = 0, qn = 0;
+  async function runSearch() {
+    const v = q.value.trim(), n = ++qn;
+    if (v.length < 2) { sres.hidden = true; sres.innerHTML = ''; return; }
+    try {
+      const rows = await api.search(v); if (n !== qn) return;
+      sres.hidden = false; sres.innerHTML = '';
+      if (!rows.length) { sres.innerHTML = '<p class="note">Ничего не найдено. Проверьте код или номер.</p>'; return; }
+      rows.forEach((b) => {
+        const d = document.createElement('div'); d.className = `bk${b.source === 'phone' ? ' p' : ''}`; d.tabIndex = 0;
+        d.innerHTML = `<span class="tm">${esc(tName(T(b.table_id)))}</span><span class="who">${esc(b.name)} · ${b.guests} гост.</span><span class="src">${esc(dmy(b.date).slice(0, 5))} · ${hm(b.from)}–${hm(b.to)}</span>
+          <span class="sub"><a href="tel:${esc(b.phone)}" onclick="event.stopPropagation()">${esc(phoneFmt(b.phone))}</a> · ${esc(b.code)}${b.comment ? ` · ${esc(b.comment)}` : ''}</span>`;
+        const go = () => { S.date = b.date; S.at = Math.floor(b.from / L.step) * L.step; S.ring = b.table_id; clearTimeout(S.ringT); S.ringT = setTimeout(() => { S.ring = null; paint(); }, 8000); refresh(); window.scrollTo({ top: $id('plan').getBoundingClientRect().top + scrollY - 140, behavior: 'smooth' }); };
+        d.onclick = go; d.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+        sres.appendChild(d);
+      });
+    } catch (er) { if (!authFail(er)) toast(er.message); }
+  }
+  q.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(runSearch, 300); });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(qt); runSearch(); } if (e.key === 'Escape') { q.value = ''; runSearch(); } });
 
   /* форма брони */
   const m = { table: $id('m_table'), date: $id('m_date'), time: $id('m_time'), dur: $id('m_dur'), guests: $id('m_guests'), name: $id('m_name'), phone: $id('m_phone'), comment: $id('m_comment'), err: $id('m_err') };
