@@ -229,14 +229,21 @@ nav a:hover::after{right:0}
 .book.single .face{box-shadow:none}
 .book.single .face::before{background:linear-gradient(90deg,rgba(60,40,20,.22),rgba(60,40,20,.05) 5%,rgba(60,40,20,0) 11%)}
 .book.single .face::after{background:linear-gradient(90deg,rgba(43,33,26,0),rgba(43,33,26,.28))}
+.book{isolation:isolate}
+.book::after{content:"";position:absolute;z-index:-1;inset:-10px;border-radius:10px;background:linear-gradient(135deg,#7a1b24,#4a0f16);box-shadow:0 22px 40px -16px rgba(40,20,10,.55),inset 0 0 0 1px rgba(212,175,106,.55),inset 0 0 0 5px #5a121b,inset 0 0 0 6px rgba(212,175,106,.35)}
+.book:not(.single)::before{content:"";position:absolute;z-index:3;top:-10px;bottom:-10px;left:50%;width:14px;margin-left:-7px;pointer-events:none;background:linear-gradient(90deg,rgba(40,15,10,0),rgba(40,15,10,.22) 40%,rgba(40,15,10,.22) 60%,rgba(40,15,10,0))}
+.book.single::after{inset:-8px -12px -8px -16px;border-radius:12px 4px 4px 12px;background:linear-gradient(90deg,#3d0b11,#6e1721 40%,#5a121b)}
+.book.single::before{z-index:0}
+.book.single .spine{display:block}
+.book .spine{display:none;position:absolute;z-index:-1;left:-12px;top:6px;bottom:6px;width:0;border-left:2px dashed rgba(212,175,106,.75)}
+.book-ui .btn.sm{height:36px;padding:0 16px;font-size:11px;letter-spacing:.16em}
 .face .zoom{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--gold2);background:rgba(253,251,247,.92);color:var(--gold);display:grid;place-items:center;cursor:zoom-in;padding:0;z-index:2;transition:background .3s,color .3s}
 .face .zoom:hover{background:var(--seal);color:#fff;border-color:var(--seal)}
 .face.back .zoom{left:12px;right:auto}
-.book-ui{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:40px}
+.book-ui{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:32px}
 .book-ui .pos{min-width:150px;text-align:center;font:400 12px/1.5 var(--body);letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
 .book-ui .pos b{display:block;font:400 20px/1.2 var(--display);letter-spacing:.08em;color:var(--ink)}
-@media(max-width:600px){.book-ui{gap:8px}.book-ui .btn{padding:0 12px;letter-spacing:.1em;height:44px;font-size:11px}.book-ui .pos{min-width:0;flex:1;letter-spacing:.12em;font-size:10px}}
-.book-hint{margin-top:16px;text-align:center;font-size:13px;color:var(--gold)}
+@media(max-width:600px){.book-ui{gap:8px}.book-ui .btn{padding:0 12px;letter-spacing:.1em;height:34px;font-size:10px}.book-ui .pos{min-width:0;flex:1;letter-spacing:.12em;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.book,.leaf{transition-duration:.01s!important}.leaf.turning .face::after{animation:none}}
 .lb{position:fixed;inset:0;z-index:100;background:rgba(43,33,26,.94);display:none;overflow:auto;-webkit-overflow-scrolling:touch}
 .lb.on{display:block}
@@ -515,7 +522,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;ba
       <div class="pos" id="bpos" aria-live="polite"></div>
       <button class="btn sm" id="bnext" type="button" aria-label="Следующая страница">Вперёд →</button>
     </div>
-    <p class="book-hint">Стрелки на клавиатуре и свайп тоже работают</p>
+    
   </div>
 </section>
 
@@ -627,7 +634,7 @@ const probe=new Image();probe.onload=()=>{if(probe.naturalWidth){ASP=probe.natur
 const total=()=>single?N:Math.ceil(N/2);
 function face(i,cls){if(i>=N)return '<div class="face '+cls+'"></div>';return '<div class="face '+cls+'" data-p="'+i+'"><img alt="Страница меню, блюда '+R[i]+'" draggable="false" data-src="'+src(i)+'">'+ZOOM.replace('<button','<button data-src="'+src(i)+'"')+'</div>'}
 function build(){
-  book.innerHTML="";book.classList.toggle("single",single);leaves=[];
+  book.innerHTML="";book.classList.toggle("single",single);leaves=[];const sp=document.createElement("i");sp.className="spine";book.appendChild(sp);
   for(let k=0;k<total();k++){
     const l=document.createElement("div");l.className="leaf";
     l.innerHTML=single?face(k,"front"):face(2*k,"front")+face(2*k+1,"back");
@@ -659,7 +666,7 @@ function go(d){
 }
 function size(){
   const w=stage.clientWidth-parseFloat(getComputedStyle(stage).paddingLeft)*2;
-  let pw=single?w-10:w/2;
+  let pw=single?w-32:w/2-12;
   if(!single)pw=Math.min(pw,(innerHeight-64-190)/ASP);
   pw=Math.max(pw,180);
   book.style.width=(single?pw:pw*2)+"px";book.style.height=(pw*ASP)+"px";
