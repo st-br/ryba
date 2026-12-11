@@ -700,7 +700,7 @@ function begin(l,fwd,gy){
 function render(p){
   const b=B;if(!b)return;b.p=p;
   const q=b.fwd?p:1-p,tot=single?-100:-180,sgn=b.fwd?1:-1;
-  const bend=(single?62:78)*Math.sin(Math.PI*p),TZ=(.5-b.gy)*2*16*Math.sin(Math.PI*p);
+  const bend=(single?95:118)*Math.sin(Math.PI*p),TZ=(.5-b.gy)*2*22*Math.sin(Math.PI*p);
   let cum=0;
   b.strips.forEach((o,i)=>{
     const a=i===0?tot*q:sgn*bend*b.ws[i-1]/b.sw;
