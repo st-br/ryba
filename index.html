@@ -213,6 +213,8 @@ nav a:hover::after{right:0}
 .menu-note{margin-top:16px;max-width:520px;font-size:14px}
 .book-stage{padding:40px var(--pad) 64px;position:relative}
 .book{position:relative;margin:0 auto;transition:transform 1s cubic-bezier(.645,.045,.355,1)}
+.book{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.leaf.drag .face::after{opacity:var(--s,0)}
 .leaf{position:absolute;top:0;left:50%;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d;transform:perspective(2600px) rotateY(0);transition:transform 1s cubic-bezier(.645,.045,.355,1),opacity .5s ease}
 .book.single .leaf{left:0;width:100%;transition:transform .8s cubic-bezier(.645,.045,.355,1),opacity .4s ease .4s}
 .leaf.flipped{transform:perspective(2600px) rotateY(-180deg)}
@@ -676,8 +678,54 @@ bprev.onclick=()=>go(-1);bnext.onclick=()=>go(1);
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(mode,120)});
 if("IntersectionObserver"in window)new IntersectionObserver(es=>{inView=es[0].isIntersecting},{threshold:.2}).observe(book);
 document.addEventListener("keydown",e=>{if(!inView||lb.classList.contains("on"))return;if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1)});
-let sx=0,sy=0;book.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
-book.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){go(dx<0?1:-1);book.dataset.swiped=1;setTimeout(()=>delete book.dataset.swiped,400)}},{passive:true});
+/* перетаскивание страницы пальцем / мышью */
+const shiftOf=c=>single?0:(c===0?-25:c===total()?25:0);
+let D=null;
+book.addEventListener("pointerdown",e=>{
+  if(busy||e.button>0||e.target.closest(".zoom"))return;
+  const r=book.getBoundingClientRect();
+  D={x:e.clientX,y:e.clientY,r,gy:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)),right:e.clientX>r.left+r.width/2,id:e.pointerId,on:false,l:null,fwd:true,p:0,lastX:e.clientX,lastT:performance.now(),v:0};
+});
+book.addEventListener("pointermove",e=>{
+  if(!D||e.pointerId!==D.id)return;
+  const dx=e.clientX-D.x,dy=e.clientY-D.y;
+  if(!D.on){
+    if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2){if(Math.abs(dy)>14&&e.pointerType==="mouse")D=null;return}
+    D.fwd=single?dx<0:D.right;
+    if(!single&&((D.fwd&&dx>0)||(!D.fwd&&dx<0))){D=null;return}
+    const idx=D.fwd?cur:cur-1,max=single?N-1:total();
+    if(idx<0||(D.fwd&&cur>=max)){D=null;return}
+    D.l=leaves[idx];D.on=true;busy=true;
+    try{book.setPointerCapture(e.pointerId)}catch(_){}
+    D.l.style.transition="none";book.style.transition="none";D.l.style.zIndex=999;D.l.classList.add("drag");
+    D.W=D.l.offsetWidth*(single?1:1);D.x0=e.clientX;
+  }
+  const now=performance.now();D.v=(e.clientX-D.lastX)/Math.max(1,now-D.lastT);D.lastX=e.clientX;D.lastT=now;
+  const mv=e.clientX-D.x0;
+  let p=D.fwd?-mv/D.W:mv/D.W;p=Math.min(1,Math.max(0,p));D.p=p;
+  const q=D.fwd?p:1-p;               /* 0 = закрыта справа, 1 = перевёрнута */
+  const tz=(D.gy-.5)*14*Math.sin(Math.PI*p);
+  if(single){D.l.style.transform="perspective(2600px) rotateZ("+tz+"deg) rotateY("+(-90*q)+"deg)";D.l.style.opacity=String(1-q)}
+  else D.l.style.transform="perspective(2600px) rotateZ("+(D.fwd?tz:-tz)+"deg) rotateY("+(-180*q)+"deg)";
+  D.l.style.setProperty("--s",Math.sin(Math.PI*p).toFixed(3));
+  if(!single){const from=shiftOf(cur),to=shiftOf(cur+(D.fwd?1:-1));book.style.transform="translateX("+(from+(to-from)*p)+"%)"}
+  e.preventDefault();
+});
+function endDrag(e){
+  if(!D||(e&&e.pointerId!==D.id))return;
+  const d=D;D=null;if(!d.on)return;
+  const fling=d.fwd?-d.v:d.v,commit=d.p>.4||fling>.45&&d.p>.05;
+  book.dataset.swiped=1;setTimeout(()=>delete book.dataset.swiped,400);
+  const l=d.l;
+  l.style.transition="transform .55s cubic-bezier(.22,.8,.3,1),opacity .4s ease";book.style.transition="transform .55s cubic-bezier(.22,.8,.3,1)";
+  void l.offsetWidth;
+  l.classList.remove("drag");l.style.removeProperty("--s");
+  if(commit){cur+=d.fwd?1:-1;l.classList.toggle("flipped",d.fwd)}
+  l.style.transform="";l.style.opacity="";
+  book.style.transform=single?"":"translateX("+shiftOf(cur)+"%)";
+  setTimeout(()=>{l.style.transition="";book.style.transition="";place();busy=false},600);
+}
+book.addEventListener("pointerup",endDrag);book.addEventListener("pointercancel",endDrag);
 book.addEventListener("click",e=>{if(book.dataset.swiped)e.stopPropagation()},true);
 mode();
 })();
