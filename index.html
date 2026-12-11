@@ -352,6 +352,23 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;ba
 .way::before,.room::before,.lunch-table::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold2) 15%,var(--gold2) 85%,transparent)}
 .way::before{background:linear-gradient(90deg,transparent,var(--seal) 15%,var(--seal) 85%,transparent)}
 .way:hover{border-top-color:transparent}
+/* rules v3 */
+.rooms .room{position:relative;padding:24px 0 8px;border-top:0}
+.rooms .room h3{display:flex;align-items:center;gap:12px;font:400 20px/1.3 var(--display);letter-spacing:.06em;color:var(--ink)}
+.rooms .room h3::before{content:"";flex:none;width:8px;height:8px;background:var(--seal);transform:rotate(45deg) scale(.8)}
+.rooms .room .pr{font-size:36px;margin-top:16px;padding-left:20px}
+.rooms .room::before{transition:opacity .4s}
+.rooms .room::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--seal),transparent 85%);opacity:0;transition:opacity .5s var(--ease)}
+.rooms .room:hover::after{opacity:1}
+/* rules v4: иероглифы на фоне */
+.rules{position:relative;overflow:hidden}
+.rules>.wrap{position:relative;z-index:1}
+.rules::before{content:"宴";position:absolute;right:max(var(--pad),calc(50% - 600px));top:20px;font:400 clamp(110px,12vw,170px)/1 var(--han);color:rgba(180,149,95,.14);pointer-events:none;z-index:0}
+.rooms .room .rh{position:absolute;right:0;top:50%;transform:translateY(-42%);font:400 76px/1 var(--han);color:rgba(180,149,95,.2);pointer-events:none;transition:color .5s var(--ease)}
+.rooms .room:hover .rh{color:rgba(200,16,46,.2)}
+@media(min-width:768px) and (max-width:1100px){.rooms .room .rh{font-size:56px}}
+.rules-grid>div:last-child{position:relative}
+.rules-grid>div:last-child::after{content:"席";position:absolute;right:-8px;bottom:-24px;font:400 200px/1 var(--han);color:rgba(180,149,95,.1);pointer-events:none;z-index:-1}
 </style>
 </head>
 <body>
@@ -540,9 +557,9 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;ba
     <span class="label">Для компаний и праздников</span>
     <h2>Кабинки, караоке и правила</h2>
     <div class="rooms">
-      <div class="room reveal"><h3>Кабинка</h3><span class="pr">1000 ₽</span></div>
-      <div class="room reveal"><h3>VIP-кабинка</h3><span class="pr">2000 ₽</span></div>
-      <div class="room reveal"><h3>Караоке</h3><span class="pr">2000 ₽</span></div>
+      <div class="room reveal"><span class="rh" aria-hidden="true">包厢</span><h3>Кабинка</h3><span class="pr">1000 ₽</span></div>
+      <div class="room reveal"><span class="rh" aria-hidden="true">贵宾</span><h3>VIP-кабинка</h3><span class="pr">2000 ₽</span></div>
+      <div class="room reveal"><span class="rh" aria-hidden="true">歌</span><h3>Караоке</h3><span class="pr">2000 ₽</span></div>
     </div>
     <div class="rules-grid">
       <div class="reveal">
@@ -699,15 +716,16 @@ function begin(l,fwd,gy){
 }
 function render(p){
   const b=B;if(!b)return;b.p=p;
-  const q=b.fwd?p:1-p,tot=single?-100:-180,sgn=b.fwd?1:-1;
-  const bend=(single?95:118)*Math.sin(Math.PI*p),TZ=(.5-b.gy)*2*22*Math.sin(Math.PI*p);
-  let cum=0;
+  const q=b.fwd?p:1-p,tot=single?-90:-180,sgn=b.fwd?1:-1;
+  const bend=(single?140:150)*Math.sin(Math.PI*p),TZ=(.5-b.gy)*2*22*Math.sin(Math.PI*p);
+  let cum=0;const lo=single?-89:-179.5;
   b.strips.forEach((o,i)=>{
-    const a=i===0?tot*q:sgn*bend*b.ws[i-1]/b.sw;
-    const z=i===0?0:TZ*b.ws[i-1]/b.sw;cum+=a;o.st.style.transform="skewY("+z.toFixed(2)+"deg) rotateY("+a.toFixed(2)+"deg)";
-    const sh=(.42*Math.abs(Math.sin(cum*Math.PI/180))).toFixed(3);o.a1.style.opacity=sh;o.a2.style.opacity=sh;
+    let a=i===0?tot*q:sgn*bend*b.ws[i-1]/b.sw;
+    const t=Math.min(0,Math.max(lo,cum+a));a=t-cum;cum=t;
+    const z=i===0?0:TZ*b.ws[i-1]/b.sw;
+    o.st.style.transform="skewY("+z.toFixed(2)+"deg) rotateY("+a.toFixed(2)+"deg)";
+    const sh=(.26*Math.abs(Math.sin(cum*Math.PI/180))).toFixed(3);o.a1.style.opacity=sh;o.a2.style.opacity=sh;
   });
-  if(single)b.l.style.opacity=String(Math.max(0,1-q*q*1.15));
   if(!single)book.style.transform="translateX("+(b.s0+(b.s1-b.s0)*p)+"%)";
 }
 function end(commit){
