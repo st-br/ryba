@@ -743,7 +743,7 @@ function end(commit){
 function animate(from,to,ms,commit,soft){
   if(RM||ms<=0||from===to){render(to);end(commit);return}
   const t0=performance.now();
-  const ease=soft?(t=>.5-Math.cos(Math.PI*t)/2):commit&&from===0?(t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2):(t=>1-Math.pow(1-t,3));
+  const ease=t=>.5*t+.5*(.5-Math.cos(Math.PI*t)/2);
   (function f(now){
     const t=Math.min(1,(now-t0)/ms);render(from+(to-from)*ease(t));
     t<1?requestAnimationFrame(f):end(commit);
@@ -753,7 +753,7 @@ function go(d){
   if(busy)return;
   const max=single?N-1:total(),n=cur+d;if(n<0||n>max)return;
   const fwd=d>0;begin(leaves[fwd?cur:n],fwd);render(0);
-  animate(0,1,1000,true);
+  animate(0,1,900,true);
 }
 function size(){
   const w=stage.clientWidth-parseFloat(getComputedStyle(stage).paddingLeft)*2;
@@ -796,7 +796,7 @@ function endDrag(e){
   const d=D;D=null;if(!d.on)return;
   const fling=d.fwd?-d.v:d.v,commit=d.p>.18||(fling>.25&&d.p>.02);
   book.dataset.swiped=1;setTimeout(()=>delete book.dataset.swiped,400);
-  animate(d.p,commit?1:0,commit?1100*(1-d.p)+450:500*d.p+300,commit,true);
+  animate(d.p,commit?1:0,commit?650*(1-d.p)+250:350*d.p+200,commit,true);
 }
 book.addEventListener("pointerup",endDrag);book.addEventListener("pointercancel",endDrag);
 book.addEventListener("click",e=>{if(book.dataset.swiped)e.stopPropagation()},true);
