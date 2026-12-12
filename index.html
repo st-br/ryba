@@ -709,7 +709,7 @@ function begin(l,fwd,gy){
     st.appendChild(f);st.appendChild(k);par.appendChild(st);par=st;strips.push({st,a1,a2});
   }
   l.appendChild(root);l.classList.add("bending");
-  l.style.transition="none";l.style.transform="perspective(2600px)";l.style.zIndex=999;
+  l.style.transition="none";l.style.transform="perspective(2600px)";l.style.opacity="1";l.style.zIndex=999;
   book.style.transition="none";
   let sw=0;const ws=[];for(let i=1;i<S;i++){const x=.6+.8*i/(S-1);ws.push(x);sw+=x}
   B={gy:gy==null?.88:gy,l,fwd,root,strips,ws,sw,s0:shiftOf(cur),s1:shiftOf(cur+(fwd?1:-1)),p:0};
@@ -717,7 +717,7 @@ function begin(l,fwd,gy){
 }
 function render(p){
   const b=B;if(!b)return;b.p=p;
-  const q=b.fwd?p:1-p,tot=single?-90:-180,sgn=b.fwd?1:-1;
+  const q=b.fwd?p:1-p,tot=single?-90:-180,sgn=1;
   const bend=(single?140:150)*Math.sin(Math.PI*p),TZ=(.5-b.gy)*2*22*Math.sin(Math.PI*p);
   let cum=0;const lo=single?-89:-179.5;
   b.strips.forEach((o,i)=>{
