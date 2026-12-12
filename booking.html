@@ -589,7 +589,7 @@ function demoApi() {
   const wr = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* приватный режим */ } };
   let mem = null;
   const all = () => {
-    let a = mem || rd();
+    let a = rd() || mem;
     if (!a) {
       const today = nowIn(L.timezone).date, tom = addDays(today, 1);
       const mk = (i, table_id, date, from, dur, guests, name, phone, source) => ({ id: i, code: `D${1000 + i}`, table_id, date, from, to: from + dur, guests, name, phone, comment: '', source, status: 'confirmed', created_at: new Date().toISOString() });

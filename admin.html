@@ -145,6 +145,20 @@ textarea.in{height:auto;min-height:80px;padding:12px 16px;resize:vertical}
   </section>
 
   <section id="app" hidden>
+    <div class="row" style="margin-bottom:24px">
+      <button class="btn sm seal" id="tabB" type="button">Брони</button>
+      <button class="btn sm" id="tabD" type="button">Доставка<span id="ordNew"></span></button>
+    </div>
+    <div id="vOrders" hidden>
+      <div class="row" style="align-items:center">
+        <input class="in" type="date" id="odt" style="height:36px;width:170px">
+        <button class="btn sm" id="oref" type="button">Обновить</button>
+      </div>
+      <h1 style="margin-top:24px;font-size:24px">Заказы на доставку</h1>
+      <p class="note" style="margin-top:8px">Здесь только оплаченные заказы.</p>
+      <div id="olist" style="margin-top:16px;display:grid;gap:16px;max-width:760px"></div>
+    </div>
+    <div id="vBook">
     <div class="fld" style="margin-bottom:24px;max-width:640px"><span>Поиск брони</span>
       <div style="position:relative"><input class="in" id="q" type="search" placeholder="Код брони, имя или телефон" autocomplete="off" maxlength="40" style="width:100%"></div>
       <div id="sres" style="display:grid;gap:8px" hidden></div>
@@ -173,6 +187,7 @@ textarea.in{height:auto;min-height:80px;padding:12px 16px;resize:vertical}
         <div id="list" style="margin-top:16px;display:grid;gap:8px"></div>
       </div>
     </div>
+  </div>
   </section>
 </main>
 
@@ -599,7 +614,7 @@ function demoApi() {
   const wr = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* приватный режим */ } };
   let mem = null;
   const all = () => {
-    let a = mem || rd();
+    let a = rd() || mem;
     if (!a) {
       const today = nowIn(L.timezone).date, tom = addDays(today, 1);
       const mk = (i, table_id, date, from, dur, guests, name, phone, source) => ({ id: i, code: `D${1000 + i}`, table_id, date, from, to: from + dur, guests, name, phone, comment: '', source, status: 'confirmed', created_at: new Date().toISOString() });
@@ -755,6 +770,7 @@ function timeline(el, L, busy, mine) {
     } catch (er) { if (!authFail(er) && !silent) toast(er.message); }
   }
   setInterval(() => { if (api.hasToken() && $id('modal').hidden) refresh(true); }, 20000);
+  window.addEventListener('storage', (e) => { if (e.key === 'ryba_demo_bookings_v1' && api.hasToken() && $id('modal').hidden) refresh(true); });
 
   /* отрисовка */
   const plan = drawPlan($id('plan'), L, (t) => {
@@ -847,6 +863,73 @@ function timeline(el, L, busy, mine) {
   show();
 })();
 
+</script>
+<script>
+/* ===== заказы на доставку ===== */
+(function () {
+  const $id = (i) => document.getElementById(i);
+  const KEY = 'ryba_demo_orders_v1';
+  const ST = { paid: ['Принят и оплачен', 'cooking', 'В готовку'], cooking: ['Готовится', 'delivering', 'Отправить'], delivering: ['Отправлен', 'done', 'Доставлен'], done: ['Доставлен'], canceled: ['Отменён'] };
+  const today = () => nowIn('Asia/Yakutsk').date;
+  const rd = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  let list = [], seen = null, shownDate = '';
+  $id('odt').value = today();
+
+  async function req(path, opt = {}) {
+    const r = await fetch(BASE + path, { method: opt.method || 'GET', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ryba_token') || ''}` }, body: opt.body ? JSON.stringify(opt.body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { $id('out').click(); throw new Error('Сессия закончилась — войдите снова'); }
+    if (!r.ok) throw new Error(d.error || 'Ошибка запроса');
+    return d;
+  }
+  const load = async (date) => (DEMO ? rd().filter((o) => o.date === date) : (await req(`/api/admin/orders?date=${encodeURIComponent(date)}`)).orders);
+  async function setStatus(id, status) {
+    if (!DEMO) return req(`/api/admin/orders/${id}`, { method: 'PATCH', body: { status } });
+    localStorage.setItem(KEY, JSON.stringify(rd().map((o) => (o.id === id ? { ...o, status } : o))));
+  }
+  function paint() {
+    $id('olist').innerHTML = list.length ? list.map((o) => {
+      const s = ST[o.status] || [o.status];
+      return `<div class="card" style="${o.status === 'paid' ? 'border-color:var(--seal)' : o.status === 'done' || o.status === 'canceled' ? 'opacity:.6' : ''}">
+        <span class="label">${esc(o.code)} · ${esc(s[0])}</span>
+        <h2 style="margin-top:8px">${o.total} ₽ · ${esc(o.deliver_at)}</h2>
+        <p style="margin-top:8px;color:var(--ink)">${o.items.map((i) => `${esc(i.name)} × ${Number(i.qty)}`).join('<br>')}</p>
+        <p class="note" style="margin-top:8px">Приборов: ${Number(o.persons)}<br>${esc(o.address)}<br>${esc(o.name)}, <a href="tel:${esc(o.phone)}" style="color:var(--seal)">${esc(phoneFmt(o.phone))}</a>${o.comment ? `<br>${esc(o.comment)}` : ''}</p>
+        ${s[1] ? `<div class="row" style="margin-top:16px"><button class="btn seal sm" type="button" data-id="${Number(o.id)}" data-st="${s[1]}">${s[2]}</button><button class="btn ghost-red sm" type="button" data-id="${Number(o.id)}" data-st="canceled">Отменить</button></div>` : ''}
+      </div>`;
+    }).join('') : '<p class="note">Заказов за этот день нет.</p>';
+  }
+  async function refresh() {
+    if ($id('app').hidden) return;
+    const date = $id('odt').value || today();
+    try {
+      list = await load(date);
+      if (seen && date === shownDate && list.some((o) => o.status === 'paid' && !seen.has(o.id))) toast('Новый заказ на доставку');
+      seen = new Set(list.map((o) => o.id)); shownDate = date;
+      const n = list.filter((o) => o.status === 'paid').length;
+      $id('ordNew').textContent = n ? ` · ${n}` : '';
+      paint();
+    } catch (e) { toast(e.message); }
+  }
+  function tab(d) {
+    $id('vOrders').hidden = !d; $id('vBook').hidden = d;
+    $id('tabD').classList.toggle('seal', d); $id('tabB').classList.toggle('seal', !d);
+    if (d) refresh();
+  }
+  $id('tabB').onclick = () => tab(false); $id('tabD').onclick = () => tab(true);
+  $id('odt').onchange = refresh; $id('oref').onclick = refresh;
+  $id('olist').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-st]'); if (!b) return;
+    if (b.dataset.st === 'canceled' && !confirm('Отменить заказ? Деньги нужно вернуть гостю в личном кабинете ЮKassa.')) return;
+    b.disabled = true;
+    try { await setStatus(Number(b.dataset.id), b.dataset.st); } catch (er) { toast(er.message); }
+    refresh();
+  });
+  new MutationObserver(refresh).observe($id('app'), { attributes: true, attributeFilter: ['hidden'] });
+  setInterval(refresh, 20000);
+  window.addEventListener('storage', (e) => { if (e.key === KEY) refresh(); });
+  setTimeout(refresh, 500);
+})();
 </script>
 </body>
 </html>
