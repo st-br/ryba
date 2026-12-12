@@ -740,10 +740,10 @@ function end(commit){
   void l.offsetWidth;l.style.transition="";book.style.transition="";
   place();busy=false;
 }
-function animate(from,to,ms,commit){
+function animate(from,to,ms,commit,soft){
   if(RM||ms<=0||from===to){render(to);end(commit);return}
   const t0=performance.now();
-  const ease=commit&&from===0?(t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2):(t=>1-Math.pow(1-t,3));
+  const ease=soft?(t=>.5-Math.cos(Math.PI*t)/2):commit&&from===0?(t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2):(t=>1-Math.pow(1-t,3));
   (function f(now){
     const t=Math.min(1,(now-t0)/ms);render(from+(to-from)*ease(t));
     t<1?requestAnimationFrame(f):end(commit);
@@ -788,15 +788,15 @@ book.addEventListener("pointermove",e=>{
   }
   const now=performance.now();D.v=(e.clientX-D.lastX)/Math.max(1,now-D.lastT);D.lastX=e.clientX;D.lastT=now;
   const mv=e.clientX-D.x0;
-  let p=D.fwd?-mv/D.W:mv/D.W;p=Math.min(1,Math.max(0,p));D.p=p;
+  let p=(D.fwd?-mv:mv)*2.2/D.W;p=Math.min(1,Math.max(0,p));D.p=p;
   render(p);e.preventDefault();
 });
 function endDrag(e){
   if(!D||(e&&e.pointerId!==D.id))return;
   const d=D;D=null;if(!d.on)return;
-  const fling=d.fwd?-d.v:d.v,commit=d.p>.4||(fling>.45&&d.p>.05);
+  const fling=d.fwd?-d.v:d.v,commit=d.p>.18||(fling>.25&&d.p>.02);
   book.dataset.swiped=1;setTimeout(()=>delete book.dataset.swiped,400);
-  animate(d.p,commit?1:0,commit?600*(1-d.p)+250:400*d.p+250,commit);
+  animate(d.p,commit?1:0,commit?1100*(1-d.p)+450:500*d.p+300,commit,true);
 }
 book.addEventListener("pointerup",endDrag);book.addEventListener("pointercancel",endDrag);
 book.addEventListener("click",e=>{if(book.dataset.swiped)e.stopPropagation()},true);
